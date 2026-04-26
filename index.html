@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>React Todo List</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+<body>
+    <div id="root"></div>
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        function App() {
+            const [todos, setTodos] = useState([]);
+            const [inputValue, setInputValue] = useState('');
+
+            // Load from localStorage
+            useEffect(() => {
+                const saved = localStorage.getItem('todos');
+                if (saved) {
+                    try {
+                        setTodos(JSON.parse(saved));
+                    } catch (e) {
+                        console.error('Failed to parse todos from localStorage');
+                    }
+                }
+            }, []);
+
+            // Save to localStorage
+            useEffect(() => {
+                localStorage.setItem('todos', JSON.stringify(todos));
+            }, [todos]);
+
+            const addTodo = (e) => {
+                e.preventDefault();
+                if (!inputValue.trim()) return;
+                
+                const newTodo = {
+                    id: Date.now(),
+                    text: inputValue,
+                    completed: false
+                };
+                
+                setTodos([...todos, newTodo]);
+                setInputValue('');
+            };
+
+            const toggleTodo = (id) => {
+                setTodos(todos.map(todo => 
+                    todo.id === id ? { ...todo, completed: !todo.completed } : todo
+                ));
+            };
+
+            const deleteTodo = (id) => {
+                setTodos(todos.filter(todo => todo.id !== id));
+            };
+
+            return (
+                <div className="app-container">
+                    <div className="todo-card">
+                        <header>
+                            <h1><i className="ph ph-check-circle"></i> Tasks</h1>
+                            <p className="subtitle">What needs to be done?</p>
+                        </header>
+                        
+                        <form onSubmit={addTodo} className="input-group">
+                            <input 
+                                type="text" 
+                                value={inputValue}
+                                onChange={(e) => setInputValue(e.target.value)}
+                                placeholder="Add a new task..." 
+                                autoFocus
+                            />
+                            <button type="submit" className="add-btn">
+                                <i className="ph ph-plus"></i> Add
+                            </button>
+                        </form>
+
+                        <ul className="todo-list">
+                            {todos.length === 0 ? (
+                                <li className="empty-state">
+                                    <i className="ph ph-coffee"></i>
+                                    <p>No tasks yet. Take a break!</p>
+                                </li>
+                            ) : (
+                                todos.map(todo => (
+                                    <li key={todo.id} className={`todo-item ${todo.completed ? 'completed' : ''}`}>
+                                        <div className="todo-content" onClick={() => toggleTodo(todo.id)}>
+                                            <button className="check-btn">
+                                                {todo.completed ? <i className="ph-fill ph-check-circle"></i> : <i className="ph ph-circle"></i>}
+                                            </button>
+                                            <span className="todo-text">{todo.text}</span>
+                                        </div>
+                                        <button className="delete-btn" onClick={(e) => { e.stopPropagation(); deleteTodo(todo.id); }} aria-label="Delete task">
+                                            <i className="ph ph-trash"></i>
+                                        </button>
+                                    </li>
+                                ))
+                            )}
+                        </ul>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
